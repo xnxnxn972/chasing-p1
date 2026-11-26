@@ -75,3 +75,36 @@ export function shouldInviteChallenge(opts: {
     opts.careerIndex >= 2 && opts.score > opts.previousBest && opts.score >= CHALLENGE_SCORE_BAR
   );
 }
+
+/**
+ * THE PROMPT A/B TEST (from 2026-11-26).
+ *
+ * Careers that saw the invite were shared 17% of the time but played again
+ * only 47% of the time, against ~80% for finished careers in general. A
+ * personal best is a natural place to stop, so that gap does not prove the
+ * prompt ends sessions. Half of browsers stop seeing it, and both halves are
+ * logged when they qualify, so the two can be compared directly.
+ *
+ * The split is per BROWSER, not per career, so nobody sees the prompt on one
+ * career and not the next. The salt keeps any later test from reusing this
+ * exact split.
+ *
+ * On localhost, `?prompt=show` or `?prompt=hide` forces a half for testing.
+ */
+export type PromptArm = 'show' | 'hide';
+
+const PROMPT_TEST_SALT = 'prompt-ab-1:';
+
+export function promptArm(playerId: string): PromptArm {
+  try {
+    if (/^(localhost|127\.|\[?::1)/.test(location.hostname)) {
+      const forced = new URLSearchParams(location.search).get('prompt');
+      if (forced === 'show' || forced === 'hide') return forced;
+    }
+  } catch {
+    /* no location outside a browser */
+  }
+  let h = 0;
+  for (const c of PROMPT_TEST_SALT + playerId) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
+  return h % 2 === 0 ? 'show' : 'hide';
+}

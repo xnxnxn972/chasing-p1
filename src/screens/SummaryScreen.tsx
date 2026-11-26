@@ -12,9 +12,10 @@ import { CareerTable } from '../components/CareerTable';
 import { AchievementBadge } from '../components/StepCard';
 import { BrandLockup, RuleBar, TAGLINE } from '../components/Brand';
 import { canShareImages, prepareShareCard, shareCareerCard, shareDataFor } from '../components/shareCard';
-import { trackExtra, trackPromptShown, trackShare } from '../game/telemetry';
+import { trackExtra, trackPromptEligible, trackShare } from '../game/telemetry';
+import { player } from '../game/playerStore';
 import { ambitionOutcome, nextAmbition } from '../game/unfinishedBusiness';
-import { challengeOutcome, shouldInviteChallenge } from '../game/challenge';
+import { challengeOutcome, promptArm, shouldInviteChallenge } from '../game/challenge';
 import { SummaryBoard } from '../components/WeeklyBoard';
 
 export function SummaryScreen({
@@ -51,8 +52,11 @@ export function SummaryScreen({
   const next = nextAmbition(state, totals);
   // A challenge someone sent, and whether this career answered it.
   const challenge = challengeOutcome(state.challengeScore, score);
-  // Whether this is the moment worth interrupting someone to share.
-  const invite = shouldInviteChallenge({ score, careerIndex, previousBest });
+  // Whether this is the moment worth interrupting someone to share, and, while
+  // the prompt test runs, whether this browser is in the half that sees it.
+  const eligible = shouldInviteChallenge({ score, careerIndex, previousBest });
+  const arm = useMemo(() => promptArm(player().id), []);
+  const invite = eligible && arm === 'show';
 
   // Record that the prompt was actually put in front of this player, so its
   // effect can be measured against unprompted careers in the same build.
@@ -74,8 +78,8 @@ export function SummaryScreen({
   }, []);
 
   useEffect(() => {
-    if (invite) trackPromptShown(score);
-  }, [invite, score]);
+    if (eligible) trackPromptEligible(score, arm);
+  }, [eligible, score, arm]);
 
   const f1Seasons = state.history.filter((h) => h.series === 'F1' && !h.reserveYear);
   const teamPath: string[] = [];
@@ -124,16 +128,6 @@ export function SummaryScreen({
             <span className="score">{score.toLocaleString()}</span>
             <span className="percentile">{percentile}</span>
           </div>
-          {invite && (
-            <div className="share-invite">
-              <span className="label">Your best yet</span>
-              <p>
-                Career {careerIndex}, and better than anything you have managed today
-                {previousBest > 0 ? ` — ${previousBest.toLocaleString()} was your last best.` : '.'}{' '}
-                Send it to someone and see if they can beat {score.toLocaleString()}.
-              </p>
-            </div>
-          )}
 
           <div className="actions" style={{ marginTop: 18 }}>
             <button
@@ -166,6 +160,18 @@ export function SummaryScreen({
             </button>
             {shareNote ? <span className="share-note">{shareNote}</span> : null}
           </div>
+          {/* Below the buttons, not above: with trophies on a phone, the invite
+              pushed the share button it was pointing at off the screen. */}
+          {invite && (
+            <div className="share-invite">
+              <span className="label">Your best yet</span>
+              <p>
+                Career {careerIndex}, and better than anything you have managed today
+                {previousBest > 0 ? ` — ${previousBest.toLocaleString()} was your last best.` : '.'}{' '}
+                Send it to someone and see if they can beat {score.toLocaleString()}.
+              </p>
+            </div>
+          )}
 
           {/* THE REASON TO PRESS IT, not a second button.
               "Challenge yourself" and "Play again" started the same career and

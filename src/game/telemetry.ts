@@ -722,10 +722,15 @@ export function trackShare(result: string): void {
  * unprompted careers be compared inside a single build, where nothing else
  * differs.
  */
-export function trackPromptShown(score: number): void {
-  if (row.meta.prompt_shown) return;
-  row.meta.prompt_shown = true;
+export function trackPromptEligible(score: number, arm: 'show' | 'hide'): void {
+  if (row.meta.prompt_score) return;
+  // FROM 2026-11-26, prompt_score marks a career that QUALIFIED for the
+  // prompt, whether or not it was shown; prompt_shown says which half it was
+  // in. Before that date the two were always set together. cp_sessions_admin
+  // already returns both, so the test needs no database change.
   row.meta.prompt_score = score;
+  row.meta.prompt_arm = arm;
+  if (arm === 'show') row.meta.prompt_shown = true;
   schedule();
 }
 

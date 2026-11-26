@@ -1808,11 +1808,12 @@ details.more[open] > summary::before {
    THE SHARE PROMPT
    Fires on roughly one finished career in fifteen — a personal best that also
    clears the bar where people share unprompted a quarter of the time. It sits
-   directly above the share button rather than replacing it, so it reads as an
-   invitation and never as a wall.
+   directly below the share button rather than replacing it, so it reads as an
+   invitation and never as a wall. (It sat above until 2026-11-26, which pushed
+   the button below the fold on phones.)
    --------------------------------------------------------------------------- */
 .share-invite {
-  margin-top: 22px;
+  margin-top: 16px;
   padding: 14px 16px;
   border: 1px solid var(--lime);
   border-radius: 3px;
