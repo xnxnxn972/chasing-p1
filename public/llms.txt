@@ -1,0 +1,18 @@
+# Chasing P1
+
+> Chasing P1 is a free Formula 1 career game played in a web browser, with no download, no sign-up and no ads. You create a driver at sixteen, start in Formula 4, climb through Formula 3 and Formula 2, and reach the real 2026 Formula 1 grid (eleven teams, including Audi and Cadillac). Each season asks one hard decision about seats, money, team politics, the media or family; the game simulates the racing. Most careers take two to five minutes, and every one ends with a title, a score and a ranking against everyone who has played. It works on phones and computers. It is an independent fan game, not affiliated with Formula 1.
+
+## Play
+
+- [Chasing P1](https://playchasingp1.com/): the career game itself
+- [Questions answered](https://playchasingp1.com/free-f1-career-game/): what the game is, how long a career takes, how it differs from F1 Manager, whether it is free, and how to challenge a friend
+- [F1 minigames](https://playchasingp1.com/minigames/): Lights Out (reaction to the five red start lights) and Track Recall (draw a famous circuit from memory)
+
+## Articles
+
+- [How to become an F1 driver](https://playchasingp1.com/how-to-become-an-f1-driver/): karting, F4, F3, F2, the Super Licence, academies and money
+- [Chances of becoming an F1 driver](https://playchasingp1.com/chances-of-becoming-an-f1-driver/): the real odds at each level of the ladder
+- [Do F1 reserve drivers get paid?](https://playchasingp1.com/what-is-an-f1-reserve-driver/): what the reserve job involves and how it is paid
+- [How much do F1 drivers make?](https://playchasingp1.com/how-much-do-f1-drivers-get-paid/): 2026 salaries and bonuses
+- [3 F1 team moves that changed history](https://playchasingp1.com/f1-team-moves-that-changed-history/)
+- [Baku 2026 race report](https://playchasingp1.com/baku-2026-race-report/)

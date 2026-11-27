@@ -12,6 +12,7 @@
     "dashboard": "node tools/dashboard.mjs",
     "loads": "node tools/loads.mjs",
     "promptab": "node tools/promptab.mjs",
+    "indexnow": "node tools/indexnow.mjs",
     "redflags": "esbuild tools/redflagtest.ts --bundle --platform=node --format=esm --outfile=.tmp/redflagtest.mjs --log-level=warning && node .tmp/redflagtest.mjs"
   },
   "dependencies": {
