@@ -24,7 +24,9 @@ if (!keyFile) {
 }
 const key = keyFile.slice(0, -4);
 
-const args = process.argv.slice(2);
+// Git Bash on Windows rewrites a leading "/" into its install path
+// ("/x/" arrives as "C:/Program Files/Git/x/"), so undo that.
+const args = process.argv.slice(2).map((a) => a.replace(/^[a-z]:\/.*?\/Git(?=\/)/i, ''));
 const urlList = args.length
   ? args.map((p) => new URL(p, `https://${HOST}/`).href)
   : [...readFileSync(new URL('public/sitemap.xml', root), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
