@@ -3,6 +3,8 @@ import type { RecapModel } from '../../game/recap';
 import { ensureFonts, gameUrl, handOff, type ShareTrace } from '../shareCard';
 import { H, W, drawRecap, timeline } from './recapScenes';
 import { RecapAudio } from './recapAudio';
+import { remuxFragmentedMp4 } from './mp4Remux';
+import { isDevBrowser } from '../../game/telemetry';
 
 export interface RecapWatch {
   /** Furthest point reached, in seconds. */
@@ -69,6 +71,7 @@ export function RecapPlayer({
   const [muted, setMuted] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [debug, setDebug] = useState<string | null>(null);
 
   const stopRecording = (keep: boolean) => {
     const cur = rec.current;
@@ -96,17 +99,43 @@ export function RecapPlayer({
       const r = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 128_000 });
       const cur = { r, chunks: [] as Blob[], mime, t0: performance.now() };
       r.ondataavailable = (e) => { if (e.data && e.data.size) cur.chunks.push(e.data); };
-      r.onstop = () => {
+      r.onstop = async () => {
         const type = mime.split(';')[0];
-        const blob = new Blob(cur.chunks, { type });
+        let blob = new Blob(cur.chunks, { type });
         if (!blob.size) return;
+        // Chrome records MP4 as a stream of fragments with no total length up
+        // front; WhatsApp and galleries then show only ~3 seconds. Rewrite it
+        // as a standard MP4. Safari's file is already standard and comes back
+        // unchanged; if anything goes wrong the original is kept.
+        let fix = 'none';
+        if (type === 'video/mp4') {
+          try {
+            const fixed = remuxFragmentedMp4(await blob.arrayBuffer());
+            if (fixed) { blob = new Blob([fixed], { type }); fix = 'remuxed'; }
+          } catch {
+            fix = 'failed';
+          }
+        }
         const ext = type === 'video/mp4' ? 'mp4' : 'webm';
         const safe = model.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'driver';
         setVideo(new File([blob], `chasing-p1-${safe}-highlights.${ext}`, { type }));
         onEvent?.('recap_video', ext);
         onEvent?.('recap_video_kb', Math.round(blob.size / 1024));
+        onEvent?.('recap_video_fix', fix);
+        if (isDevBrowser()) {
+          // Test readout for ?dev=1 browsers only: what the shared file really is.
+          const probe = document.createElement('video');
+          probe.preload = 'metadata';
+          probe.src = URL.createObjectURL(blob);
+          probe.onloadedmetadata = () => {
+            setDebug(`${ext.toUpperCase()} · ${isFinite(probe.duration) ? probe.duration.toFixed(1) + ' s' : 'length unknown'} · ${(blob.size / 1048576).toFixed(1)} MB · ${fix}`);
+            URL.revokeObjectURL(probe.src);
+          };
+        }
       };
-      r.start(1000);
+      // One piece, no timeslice: Safari's MP4 from joined slices plays only
+      // the first slice or two in some apps.
+      r.start();
       rec.current = cur;
     } catch {
       onEvent?.('recap_video', 'failed');
@@ -216,6 +245,7 @@ export function RecapPlayer({
               </button>
             ) : null}
             {note ? <span className="share-note">{note}</span> : null}
+            {debug ? <span className="share-note">{debug}</span> : null}
           </div>
         )}
       </div>
