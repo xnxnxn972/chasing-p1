@@ -129,7 +129,7 @@ export function SummaryScreen({
     <div className="app">
       {recapOpen && recapModel ? (
         <Suspense fallback={<div className="recap-overlay"><div className="recap-loading">Loading your highlights…</div></div>}>
-          <RecapPlayer model={recapModel} ac={recapAc.current} onClose={closeRecap} />
+          <RecapPlayer model={recapModel} ac={recapAc.current} onClose={closeRecap} onEvent={trackExtra} />
         </Suspense>
       ) : null}
       <RuleBar left="Chasing P1" right="Career summary" accent />

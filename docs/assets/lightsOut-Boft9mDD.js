@@ -1,1 +1,0 @@
-import{o as e,w as o,j as t,r}from"./global-DB-xK-_w.js";import{L as s}from"./LightsOut-CvYnn5dx.js";/* empty css                   */e();o.createRoot(document.getElementById("root")).render(t.jsx(r.StrictMode,{children:t.jsx(s,{mode:"standalone"})}));

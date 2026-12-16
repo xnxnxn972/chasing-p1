@@ -95,8 +95,9 @@ if (token) {
     return {
       careers: xs.length,
       browsers: ids.length,
-      shared: pct(xs.filter((r) => r.shared).length, xs.length),
-      sent: pct(xs.filter(sent).length, xs.length),
+      // Any share: the career card, or (saw-button half) the video.
+      shared: pct(xs.filter((r) => r.shared || m(r).recap_share).length, xs.length),
+      sent: pct(xs.filter((r) => sent(r) || m(r).recap_share === 'shared').length, xs.length),
       on: pct(settledXs.filter((r) => r.next).length, settledXs.length),
       perBrowser: careersAfter.length ? (careersAfter.reduce((a, b) => a + b, 0) / careersAfter.length).toFixed(2) : '-',
       back: old.length ? `${pct(back.length, old.length)} (of ${old.length})` : '-'
@@ -119,6 +120,12 @@ if (token) {
   console.log(`  clicked           ${clicked.length} of ${s.length} careers (${pct(clicked.length, s.length)}), by ${new Set(clicked.map((r) => r.player_id)).size} browsers`);
   console.log(`  watched           median ${med}s; reached the end ${pct(clicked.filter((r) => m(r).recap_completed).length, clicked.length)}; opened again ${pct(clicked.filter((r) => (m(r).recap_opens || 0) > 1).length, clicked.length)}`);
   console.log(`  sound playing     ${pct(clicked.filter((r) => m(r).recap_sound).length, clicked.length)}`);
+  // From the second build of the day: the clip is recorded while it plays and
+  // can be shared as a video from the end screen.
+  const vid = clicked.filter((r) => m(r).recap_video === 'mp4' || m(r).recap_video === 'webm');
+  const vshare = clicked.filter((r) => m(r).recap_share);
+  console.log(`  video recorded    ${pct(vid.length, clicked.length)} (mp4 ${vid.filter((r) => m(r).recap_video === 'mp4').length}, webm ${vid.filter((r) => m(r).recap_video === 'webm').length}, unsupported ${clicked.filter((r) => m(r).recap_video === 'unsupported').length})`);
+  console.log(`  video shared      ${vshare.filter((r) => m(r).recap_share === 'shared').length} sent, ${vshare.filter((r) => m(r).recap_share === 'downloaded').length} saved, ${vshare.filter((r) => m(r).recap_share === 'cancelled').length} cancelled  (of ${clicked.length} who watched)`);
   const nc = s.filter((r) => !m(r).recap_clicked);
   console.log(`  clickers shared   ${pct(clicked.filter((r) => r.shared).length, clicked.length)} vs non-clickers ${pct(nc.filter((r) => r.shared).length, nc.length)}  (self-selected, not the test)`);
 

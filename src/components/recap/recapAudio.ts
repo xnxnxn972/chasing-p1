@@ -11,7 +11,7 @@ import type { Timeline } from './recapScenes';
  * The AudioContext must be created inside the click that opened the recap
  * (see recapContext.ts) or Safari keeps it suspended.
  */
-type Bus = { out: GainNode; verb: ConvolverNode; voice: GainNode; master: GainNode };
+type Bus = { out: GainNode; verb: ConvolverNode; voice: GainNode; master: GainNode; speaker: GainNode };
 type Ev = { t: number; fn: (w: number, b: Bus) => void };
 
 const CH = [[62, 65, 69], [58, 62, 65], [65, 69, 72], [60, 64, 67]];
@@ -28,8 +28,12 @@ export class RecapAudio {
   private idx = 0;
   private t0 = 0;
   private from = 0;
-  music = true;
-  voice = true;
+  private muted = false;
+  /**
+   * Everything the player hears, as a stream, for recording the clip. Muting
+   * only turns the speaker down, so a muted viewing still records with sound.
+   */
+  private recDest: MediaStreamAudioDestinationNode | null = null;
 
   constructor(private ac: AudioContext) {
     this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -40,6 +44,21 @@ export class RecapAudio {
       const d = this.impulse.getChannelData(ch);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2.6;
     }
+    try {
+      this.recDest = ac.createMediaStreamDestination();
+    } catch {
+      this.recDest = null;
+    }
+  }
+
+  /** The mix as an audio stream, or null where the browser cannot provide one. */
+  get recordStream(): MediaStream | null {
+    return this.recDest?.stream ?? null;
+  }
+
+  setMuted(m: boolean): void {
+    this.muted = m;
+    if (this.bus) this.bus.speaker.gain.setTargetAtTime(m ? 0 : 1, this.ac.currentTime, 0.02);
   }
 
   /** Fetches and decodes the clips; a clip that fails is simply not spoken. */
@@ -118,12 +137,14 @@ export class RecapAudio {
     const master = ac.createGain();
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 3;
-    master.connect(comp); comp.connect(ac.destination);
-    const out = ac.createGain(); out.gain.value = this.music ? 0.5 : 0; out.connect(master);
+    const speaker = ac.createGain(); speaker.gain.value = this.muted ? 0 : 1;
+    master.connect(comp); comp.connect(speaker); speaker.connect(ac.destination);
+    if (this.recDest) comp.connect(this.recDest);
+    const out = ac.createGain(); out.gain.value = 0.5; out.connect(master);
     const verb = ac.createConvolver(); verb.buffer = this.impulse;
     const vg = ac.createGain(); vg.gain.value = 0.22; verb.connect(vg); vg.connect(out);
-    const voice = ac.createGain(); voice.gain.value = this.voice ? 1.15 : 0; voice.connect(master);
-    return { out, verb, voice, master };
+    const voice = ac.createGain(); voice.gain.value = 1.15; voice.connect(master);
+    return { out, verb, voice, master, speaker };
   }
 
   private playClip(key: string, w: number, b: Bus, into: number): void {
@@ -133,7 +154,7 @@ export class RecapAudio {
     s.buffer = buf; s.connect(b.voice);
     const off = v.start + into, len = Math.max(0.05, v.end - off);
     s.start(w, off, len);
-    if (this.music && this.voice) { const g = b.out.gain; g.setTargetAtTime(0.18, w, 0.04); g.setTargetAtTime(0.5, w + len, 0.2); }
+    { const g = b.out.gain; g.setTargetAtTime(0.18, w, 0.04); g.setTargetAtTime(0.5, w + len, 0.2); }
   }
 
   // ---------- instruments ----------
