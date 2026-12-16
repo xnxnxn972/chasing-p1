@@ -86,6 +86,17 @@ export function drawRecap(c: CanvasRenderingContext2D, m: RecapModel, tl: Timeli
     c.restore();
   };
   const label = (s: string) => { font(38, 700, M); txt(s, 90, 300, FAINT); };
+  /** The championship trophy, drawn with its base centred on (x, y). */
+  const trophy = (x: number, y: number, scale: number, numbered: boolean) => {
+    c.save(); c.translate(x, y); c.scale(scale, scale);
+    c.fillStyle = LIME; c.strokeStyle = LIME; c.lineWidth = 14;
+    c.beginPath(); c.moveTo(-80, -180); c.lineTo(80, -180); c.quadraticCurveTo(80, -60, 0, -50); c.quadraticCurveTo(-80, -60, -80, -180); c.fill();
+    c.beginPath(); c.arc(-80, -135, 34, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
+    c.beginPath(); c.arc(80, -135, 34, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
+    c.fillRect(-12, -55, 24, 40); c.fillRect(-55, -18, 110, 18);
+    if (numbered) { font(54, 700, D, 'italic'); txt('1', 0, -100, INK, 'center'); }
+    c.restore();
+  };
 
   // ---- background ----
   c.fillStyle = INK; c.fillRect(0, 0, W, H);
@@ -151,13 +162,19 @@ export function drawRecap(c: CanvasRenderingContext2D, m: RecapModel, tl: Timeli
       font(330, 700, D, 'italic'); txt(String(n), 84, 690, LIME);
       const nw = c.measureText(String(n)).width;
       font(76, 700, D); txt(m.counter.label, 84 + nw + 30, 690);
-      const s = m.seasons, k = s.length, gap = k > 20 ? 4 : 10, bw = (900 - (k - 1) * gap) / k, baseY = 1240, maxH = 470;
+      const s = m.seasons, k = s.length, gap = k > 20 ? 4 : 10, bw = (900 - (k - 1) * gap) / k, baseY = 1240, maxH = 420;
       s.forEach((x, i) => {
         const p = (lt - 0.2 - i * (2.2 / k)) / 0.35;
         if (p <= 0) return;
         const h = Math.max(24, ((21 - Math.min(x.pos, 20)) / 20) * maxH) * eo(p);
         c.fillStyle = x.pos === 1 ? LIME : x.colour;
         rr(90 + i * (bw + gap), baseY - h, bw, h, Math.min(10, bw / 3)); c.fill();
+        // A title season gets the trophy on top, popping in once its bar is up.
+        if (x.pos === 1) {
+          const tp = pop((p - 1) / 0.9);
+          const sc = Math.max(0.1, Math.min(0.3, (bw * 0.95) / 228));
+          if (tp > 0) trophy(90 + i * (bw + gap) + bw / 2, baseY - h - 10, sc * tp, false);
+        }
       });
       let a = 0;
       while (a < k) {
@@ -190,15 +207,7 @@ export function drawRecap(c: CanvasRenderingContext2D, m: RecapModel, tl: Timeli
           c.save(); c.translate(((i * 137) % W) + Math.sin(lt * 2 + i) * 40, y); c.rotate(lt * (2 + (i % 3)) + i);
           c.fillStyle = cols[i % 3]; c.fillRect(-8, -13, 16, 26); c.restore();
         }
-        const tp = pop((lt - 0.05) / 0.45);
-        c.save(); c.translate(W / 2, 520); c.scale(1.1 * tp, 1.1 * tp);
-        c.fillStyle = LIME; c.strokeStyle = LIME; c.lineWidth = 14;
-        c.beginPath(); c.moveTo(-80, -180); c.lineTo(80, -180); c.quadraticCurveTo(80, -60, 0, -50); c.quadraticCurveTo(-80, -60, -80, -180); c.fill();
-        c.beginPath(); c.arc(-80, -135, 34, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
-        c.beginPath(); c.arc(80, -135, 34, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
-        c.fillRect(-12, -55, 24, 40); c.fillRect(-55, -18, 110, 18);
-        font(54, 700, D, 'italic'); txt('1', 0, -100, INK, 'center');
-        c.restore();
+        trophy(W / 2, 520, 1.1 * pop((lt - 0.05) / 0.45), true);
       }
       font(38, 700, M); txt('CAREER TITLE', W / 2, 600, FAINT, 'center');
       const p = (lt - 0.1) / 0.45;
