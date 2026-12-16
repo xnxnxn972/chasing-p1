@@ -742,6 +742,15 @@ export function telemetryEnv(): 'prod' | 'dev' {
   return row.env;
 }
 
+/**
+ * A browser one of us marked with ?dev=1 (it logs nothing). Test switches such
+ * as ?recap=show work on the live site only here, so testing on a phone can
+ * never leak into an experiment's numbers.
+ */
+export function isDevBrowser(): boolean {
+  return isOptedOut();
+}
+
 /** The career row in flight, so a board entry can be traced back to its log row. */
 export function currentSessionId(): string {
   return row.session_id;

@@ -11,6 +11,7 @@ import { ambitionOutcome, nextAmbition } from './game/unfinishedBusiness';
 import { incomingChallenge } from './game/challenge';
 import { countVisit, player, storageWorks, updatePlayer } from './game/playerStore';
 import { streakAfter, today } from './game/streak';
+import { isDevBrowser } from './game/telemetry';
 
 export function App() {
   const [state, setState] = useState<GameState | null>(null);
@@ -44,6 +45,18 @@ export function App() {
     trackExtra('first_seen', p.firstSeen);
     trackExtra('storage', storageWorks());
     return stop;
+  }, []);
+
+  // TESTING: ?finish=<seed> jumps straight to a finished career (see devFinish.ts),
+  // on localhost or in a browser marked with ?dev=1, which logs nothing.
+  useEffect(() => {
+    if (!import.meta.env.DEV && !isDevBrowser()) return;
+    const seed = new URLSearchParams(location.search).get('finish');
+    if (seed === null) return;
+    void import('./devFinish').then((m) => {
+      setSetup({ name: 'Dev Driver', number: 27, nationality: 'GB', style: 'speed' } as CareerSetup);
+      setState(m.finishedCareer(seed || 'dev'));
+    });
   }, []);
 
   // Log the finished career once, when it finishes.

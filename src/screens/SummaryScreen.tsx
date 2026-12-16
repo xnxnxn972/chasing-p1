@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, RedFlagRecord } from '../game/types';
 import {
   careerScore,
@@ -17,6 +17,12 @@ import { player } from '../game/playerStore';
 import { ambitionOutcome, nextAmbition } from '../game/unfinishedBusiness';
 import { challengeOutcome, promptArm, shouldInviteChallenge } from '../game/challenge';
 import { SummaryBoard } from '../components/WeeklyBoard';
+import { buildRecap, recapArm, recapEligible } from '../game/recap';
+import type { RecapWatch } from '../components/recap/RecapPlayer';
+import { createRecapAudioContext } from '../components/recap/recapContext';
+
+// Loaded on the click: only half of players see the button, and fewer press it.
+const RecapPlayer = lazy(() => import('../components/recap/RecapPlayer').then((m) => ({ default: m.RecapPlayer })));
 
 export function SummaryScreen({
   state,
@@ -81,6 +87,36 @@ export function SummaryScreen({
     if (eligible) trackPromptEligible(score, arm);
   }, [eligible, score, arm]);
 
+  // THE RECAP TEST: half of browsers get "Watch my career highlights" on a
+  // finished career that reached F1. Both halves log recap_arm when the career
+  // qualifies, so the halves can be compared. See src/game/recap.ts.
+  const recapOk = useMemo(() => recapEligible(state), [state]);
+  const recapGroup = useMemo(() => recapArm(player().id), []);
+  const recapModel = useMemo(() => (recapOk ? buildRecap(state, careerIndex) : null), [recapOk, state, careerIndex]);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const recapAc = useRef<AudioContext | null>(null);
+  const recapOpens = useRef(0);
+  const recapBest = useRef(0);
+  useEffect(() => {
+    if (recapOk) trackExtra('recap_arm', recapGroup);
+  }, [recapOk, recapGroup]);
+  const openRecap = () => {
+    // Created inside the click, or Safari keeps the sound suspended.
+    recapAc.current = createRecapAudioContext();
+    recapOpens.current += 1;
+    trackExtra('recap_clicked', true);
+    trackExtra('recap_opens', recapOpens.current);
+    setRecapOpen(true);
+  };
+  const closeRecap = (w: RecapWatch) => {
+    recapBest.current = Math.max(recapBest.current, w.watchedS);
+    trackExtra('recap_watch_s', recapBest.current);
+    if (w.completed) trackExtra('recap_completed', true);
+    trackExtra('recap_sound', w.sound);
+    trackExtra('recap_load_ms', w.loadMs);
+    setRecapOpen(false);
+  };
+
   const f1Seasons = state.history.filter((h) => h.series === 'F1' && !h.reserveYear);
   const teamPath: string[] = [];
   for (const s of f1Seasons) if (teamPath[teamPath.length - 1] !== s.teamName) teamPath.push(s.teamName);
@@ -91,6 +127,11 @@ export function SummaryScreen({
 
   return (
     <div className="app">
+      {recapOpen && recapModel ? (
+        <Suspense fallback={<div className="recap-overlay"><div className="recap-loading">Loading your highlights…</div></div>}>
+          <RecapPlayer model={recapModel} ac={recapAc.current} onClose={closeRecap} />
+        </Suspense>
+      ) : null}
       <RuleBar left="Chasing P1" right="Career summary" accent />
 
 
@@ -160,6 +201,14 @@ export function SummaryScreen({
             </button>
             {shareNote ? <span className="share-note">{shareNote}</span> : null}
           </div>
+          {/* Below Share / Play again, not above: above, it pushed both buttons
+              off a phone screen in the half that sees it, which would have
+              tested the button's position as much as the recap. */}
+          {recapModel && recapGroup === 'show' ? (
+            <button className="btn recap-btn" onClick={openRecap}>
+              <span aria-hidden="true">▶</span> Watch my career highlights
+            </button>
+          ) : null}
           {/* Below the buttons, not above: with trophies on a phone, the invite
               pushed the share button it was pointing at off the screen. */}
           {invite && (

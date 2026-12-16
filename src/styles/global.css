@@ -2487,3 +2487,59 @@ button.rule-cta {
     border-bottom: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   THE CAREER RECAP (A/B test from 2026-12-16, see src/game/recap.ts)
+   A lime-outlined button below Share / Play again, for half of browsers, and a
+   full-screen player for the 9:16 clip it opens.
+   --------------------------------------------------------------------------- */
+.recap-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--lime);
+  color: var(--lime);
+  font-weight: 700;
+}
+.recap-btn:hover { background: rgba(200, 255, 0, 0.08); }
+.recap-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(3, 4, 6, 0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+}
+.recap-frame {
+  position: relative;
+  height: min(calc(100dvh - 90px), 900px);
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+}
+.recap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 14px;
+  background: #05070a;
+}
+.recap-loading,
+.recap-end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text, #f3f6f8);
+}
+.recap-end { background: rgba(5, 7, 10, 0.55); border-radius: 14px; }
+.recap-controls { display: flex; gap: 10px; }
