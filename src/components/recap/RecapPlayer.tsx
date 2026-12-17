@@ -77,6 +77,10 @@ export function RecapPlayer({
     const cur = rec.current;
     rec.current = null;
     if (!cur) return;
+    // recap_rec traces the recording to its end state, so a missing video can
+    // be told apart: cut short by the viewer (closed or replayed before the
+    // file was ready), empty, failed, or done.
+    if (!keep) onEvent?.('recap_rec', clock.current.done ? 'cut_at_end' : 'cut');
     if (!keep) cur.r.ondataavailable = null;
     if (!keep) cur.r.onstop = null;
     try {
@@ -102,7 +106,10 @@ export function RecapPlayer({
       r.onstop = async () => {
         const type = mime.split(';')[0];
         let blob = new Blob(cur.chunks, { type });
-        if (!blob.size) return;
+        if (!blob.size) {
+          onEvent?.('recap_rec', 'empty');
+          return;
+        }
         // Chrome records MP4 as a stream of fragments with no total length up
         // front; WhatsApp and galleries then show only ~3 seconds. Rewrite it
         // as a standard MP4. Safari's file is already standard and comes back
@@ -119,6 +126,7 @@ export function RecapPlayer({
         const ext = type === 'video/mp4' ? 'mp4' : 'webm';
         const safe = model.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'driver';
         setVideo(new File([blob], `chasing-p1-${safe}-highlights.${ext}`, { type }));
+        onEvent?.('recap_rec', 'done');
         onEvent?.('recap_video', ext);
         onEvent?.('recap_video_kb', Math.round(blob.size / 1024));
         onEvent?.('recap_video_fix', fix);
@@ -137,7 +145,9 @@ export function RecapPlayer({
       // the first slice or two in some apps.
       r.start();
       rec.current = cur;
+      onEvent?.('recap_rec', 'started');
     } catch {
+      onEvent?.('recap_rec', 'failed');
       onEvent?.('recap_video', 'failed');
     }
   };

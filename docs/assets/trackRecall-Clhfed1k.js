@@ -1,1 +1,0 @@
-import{o as e,w as r,j as t,r as o}from"./global-Dh3A_5DM.js";import{T as s}from"./TrackRecall-B8HIlmiO.js";/* empty css                   */e();r.createRoot(document.getElementById("root")).render(t.jsx(o.StrictMode,{children:t.jsx(s,{mode:"standalone"})}));

@@ -124,6 +124,12 @@ if (token) {
   // can be shared as a video from the end screen.
   const vid = clicked.filter((r) => m(r).recap_video === 'mp4' || m(r).recap_video === 'webm');
   const vshare = clicked.filter((r) => m(r).recap_share);
+  // From 2026-12-17 (recap_rec): how each recording ended, so a missing video
+  // reads as cut short by the viewer, empty, failed, or never finished.
+  // Older careers have no recap_rec and are counted as "not traced".
+  const rec = (v) => clicked.filter((r) => m(r).recap_rec === v).length;
+  const traced = clicked.filter((r) => m(r).recap_rec).length;
+  console.log(`  recording ended   done ${rec('done')}, closed at the end before the file was ready ${rec('cut_at_end')}, closed mid-clip ${rec('cut')}, empty ${rec('empty')}, failed ${rec('failed')}, never finished ${rec('started')}  (${clicked.length - traced} not traced)`);
   console.log(`  video recorded    ${pct(vid.length, clicked.length)} (mp4 ${vid.filter((r) => m(r).recap_video === 'mp4').length}, webm ${vid.filter((r) => m(r).recap_video === 'webm').length}, unsupported ${clicked.filter((r) => m(r).recap_video === 'unsupported').length})`);
   console.log(`  video shared      ${vshare.filter((r) => m(r).recap_share === 'shared').length} sent, ${vshare.filter((r) => m(r).recap_share === 'downloaded').length} saved, ${vshare.filter((r) => m(r).recap_share === 'cancelled').length} cancelled  (of ${clicked.length} who watched)`);
   const nc = s.filter((r) => !m(r).recap_clicked);
